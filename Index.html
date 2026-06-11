@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Galeri Pribadi</title>
+<style>
+  /* ── DESIGN TOKENS ── */
+  :root {
+    --bg:        #0e0f13;
+    --surface:   #16181f;
+    --card:      #1e2029;
+    --border:    #2a2d3a;
+    --accent:    #7c6af7;
+    --accent2:   #a78bfa;
+    --green:     #34d399;
+    --amber:     #fbbf24;
+    --red:       #f87171;
+    --text:      #e8eaf2;
+    --muted:     #6b7280;
+    --radius:    14px;
+    --radius-sm: 8px;
+    --shadow:    0 4px 24px rgba(0,0,0,.45);
+    --trans:     0.22s cubic-bezier(.4,0,.2,1);
+  }
+  .light {
+    --bg:      #f0f2f8;
+    --surface: #ffffff;
+    --card:    #ffffff;
+    --border:  #dde1ec;
+    --text:    #1a1d2e;
+    --muted:   #8490aa;
+    --shadow:  0 4px 24px rgba(100,100,160,.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    transition: background var(--trans), color var(--trans);
+    overscroll-behavior: none;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .topbar-logo {
+    font-size: 1.15rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    white-space: nowrap;
+  }
+  .topbar-logo span { font-weight: 300; opacity: .7; }
+  .spacer { flex: 1; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background var(--trans), transform var(--trans);
+    flex-shrink: 0;
+    color: var(--text);
+  }
+  .icon-btn:hover, .icon-btn:active { background: var(--border); transform: scale(.94); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ── STATS BAR ── */
+  .statsbar {
+    display: flex; gap: 10px; padding: 12px 16px 4px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .statsbar::-webkit-scrollbar { display: none; }
+  .stat-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: .78rem; font-weight: 500; white-space: nowrap;
+    transition: border-color var(--trans);
+  }
+  .stat-chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-all  { background: var(--accent2); }
+  .dot-photo{ background: var(--green); }
+  .dot-video{ background: var(--amber); }
+  .stat-num { font-weight: 700; font-size: .88rem; color: var(--text); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    padding: 10px 16px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .search-wrap {
+    position: relative;
+  }
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: var(--muted); pointer-events: none;
+  }
+  #searchInput {
+    width: 100%; padding: 10px 12px 10px 36px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size: .9rem; outline: none;
+    transition: border-color var(--trans), box-shadow var(--trans);
+  }
+  #searchInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,247,.15); }
+  #searchInput::placeholder { color: var(--muted); }
+
+  .filter-tabs {
+    display: flex; gap: 6px;
+  }
+  .filter-tab {
+    padding: 7px 16px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1.5px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; transition: all var(--trans);
+  }
+  .filter-tab.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    box-shadow: 0 2px 12px rgba(124,106,247,.35);
+  }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    margin: 0 16px 12px;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--trans), background var(--trans);
+    position: relative; overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,106,247,.06);
+  }
+  .upload-zone .upload-icon {
+    width: 44px; height: 44px; margin: 0 auto 8px;
+    background: linear-gradient(135deg,rgba(124,106,247,.2),rgba(167,139,250,.1));
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  }
+  .upload-zone .upload-icon svg { width: 22px; height: 22px; color: var(--accent2); }
+  .upload-zone p { font-size: .87rem; color: var(--muted); }
+  .upload-zone strong { color: var(--accent2); }
+  #fileInput { display: none; }
+
+  /* ── PREVIEW STRIP ── */
+  .preview-strip {
+    display: none; margin: 0 16px 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+  }
+  .preview-strip.visible { display: block; }
+  .preview-title {
+    font-size: .8rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px;
+  }
+  .preview-list {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .preview-list::-webkit-scrollbar { display: none; }
+  .preview-item {
+    position: relative; flex-shrink: 0;
+    width: 80px; height: 80px; border-radius: var(--radius-sm); overflow: hidden;
+    border: 2px solid transparent; transition: border-color var(--trans);
+    cursor: pointer;
+  }
+  .preview-item:hover { border-color: var(--accent); }
+  .preview-item img, .preview-item video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .preview-item .remove-preview {
+    position: absolute; top: 3px; right: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(0,0,0,.7); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    font-size: 10px; line-height: 1;
+  }
+  .preview-item .type-badge {
+    position: absolute; bottom: 3px; left: 3px;
+    background: rgba(0,0,0,.65); color: #fff;
+    font-size: 9px; font-weight: 600; padding: 1px 4px; border-radius: 3px;
+  }
+
+  .save-btn {
+    margin-top: 10px; width: 100%;
+    padding: 10px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; color: #fff; font-weight: 700; font-size: .92rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: opacity var(--trans), transform var(--trans);
+  }
+  .save-btn:hover { opacity: .92; }
+  .save-btn:active { transform: scale(.98); }
+  .save-btn svg { width: 17px; height: 17px; }
+
+  /* ── GRID ── */
+  .gallery-header {
+    padding: 4px 16px 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .gallery-header h2 { font-size: .82rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .delete-all-btn {
+    padding: 5px 12px; border-radius: 20px; font-size: .78rem; font-weight: 600;
+    background: transparent; border: 1.5px solid var(--red); color: var(--red);
+    cursor: pointer; transition: all var(--trans);
+    display: none;
+  }
+  .delete-all-btn.visible { display: block; }
+  .delete-all-btn:hover { background: rgba(248,113,113,.1); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 0 16px 100px;
+  }
+
+  .media-card {
+    position: relative; aspect-ratio: 1/1; overflow: hidden;
+    border-radius: var(--radius-sm); cursor: pointer;
+    background: var(--card);
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(.92); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .media-card img, .media-card video {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform .35s ease;
+    display: block;
+  }
+  .media-card:hover img, .media-card:hover video { transform: scale(1.06); }
+
+  .media-card .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,.6) 0%, transparent 50%);
+    opacity: 0; transition: opacity var(--trans);
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 6px;
+  }
+  .media-card:hover .overlay { opacity: 1; }
+  .media-name {
+    font-size: 9px; color: rgba(255,255,255,.85); font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%;
+  }
+  .del-btn {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(248,113,113,.85); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: transform var(--trans);
+  }
+  .del-btn:active { transform: scale(.85); }
+  .del-btn svg { width: 12px; height: 12px; color: #fff; }
+
+  .video-badge {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,.55); border-radius: 4px; padding: 2px 5px;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .video-badge svg { width: 11px; height: 11px; color: var(--amber); }
+  .video-badge span { font-size: 9px; color: rgba(255,255,255,.85); font-weight: 600; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    grid-column: 1/-1; text-align: center; padding: 60px 20px;
+    display: none; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .empty.visible { display: flex; }
+  .empty-icon { font-size: 3.2rem; opacity: .35; }
+  .empty h3 { font-size: 1rem; font-weight: 600; color: var(--muted); }
+  .empty p  { font-size: .84rem; color: var(--muted); opacity: .7; }
+
+  /* ── FULLSCREEN VIEWER ── */
+  .viewer {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,.97);
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .viewer.open { opacity: 1; pointer-events: all; }
+  .viewer-topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    background: linear-gradient(to bottom, rgba(0,0,0,.7), transparent);
+  }
+  .viewer-title { font-size: .88rem; color: rgba(255,255,255,.75); font-weight: 500; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .viewer-close {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,.12); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    transition: background var(--trans);
+  }
+  .viewer-close:hover { background: rgba(255,255,255,.22); }
+  .viewer-close svg { width: 20px; height: 20px; }
+
+  .viewer-content {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 56px 0 70px;
+    overflow: hidden;
+  }
+  .viewer-content img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    border-radius: 4px;
+    transition: transform .2s ease;
+    user-select: none;
+  }
+  .viewer-content video {
+    max-width: 100%; max-height: 100%; border-radius: 4px;
+  }
+
+  .viewer-nav {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center; gap: 20px;
+    padding: 14px 16px 24px;
+    background: linear-gradient(to top, rgba(0,0,0,.7), transparent);
+  }
+  .nav-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,.12); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    transition: background var(--trans), transform var(--trans);
+  }
+  .nav-btn:hover { background: rgba(255,255,255,.22); }
+  .nav-btn:active { transform: scale(.9); }
+  .nav-btn:disabled { opacity: .25; pointer-events: none; }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .viewer-counter { font-size: .85rem; color: rgba(255,255,255,.6); font-weight: 500; min-width: 60px; text-align: center; }
+
+  /* ── TOAST ── */
+  .toast-wrap { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .toast {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 20px; font-size: .85rem; font-weight: 500;
+    box-shadow: var(--shadow); white-space: nowrap;
+    animation: toastIn .22s ease, toastOut .22s ease 2.3s forwards;
+    display: flex; align-items: center; gap: 7px;
+  }
+  @keyframes toastIn  { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(8px); } }
+
+  /* ── MODAL CONFIRM ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 9990;
+    background: rgba(0,0,0,.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius) var(--radius) 0 0;
+    padding: 20px 20px 36px; width: 100%; max-width: 440px;
+    transform: translateY(40px); transition: transform .25s ease;
+    border-top: 1px solid var(--border);
+  }
+  .modal-backdrop.open .modal { transform: translateY(0); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+  .modal h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+  .modal p  { font-size: .87rem; color: var(--muted); margin-bottom: 20px; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1; padding: 12px; border-radius: var(--radius-sm); font-size: .9rem; font-weight: 600;
+    cursor: pointer; border: none; transition: opacity var(--trans);
+  }
+  .modal-btn:hover { opacity: .85; }
+  .modal-btn.cancel { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .modal-btn.danger { background: var(--red); color: #fff; }
+
+  /* ── PROGRESS ── */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .2s ease; z-index: 9999; border-radius: 0 2px 2px 0;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (min-width: 480px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 768px) {
+    .grid { grid-template-columns: repeat(5, 1fr); }
+    .controls { flex-direction: row; }
+    .search-wrap { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS -->
+<div class="progress-bar" id="progressBar" style="width:0"></div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-logo">Galeri<span>ku</span></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Ganti Tema">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  </button>
+</header>
+
+<!-- STATS -->
+<div class="statsbar" id="statsbar">
+  <div class="stat-chip"><span class="dot dot-all"></span><span>Semua</span><span class="stat-num" id="statAll">0</span></div>
+  <div class="stat-chip"><span class="dot dot-photo"></span><span>Foto</span><span class="stat-num" id="statPhoto">0</span></div>
+  <div class="stat-chip"><span class="dot dot-video"></span><span>Video</span><span class="stat-num" id="statVideo">0</span></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="Cari nama file…">
+  </div>
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-filter="all">Semua</button>
+    <button class="filter-tab" data-filter="photo">Foto</button>
+    <button class="filter-tab" data-filter="video">Video</button>
+  </div>
+</div>
+
+<!-- UPLOAD ZONE -->
+<div class="upload-zone" id="uploadZone" role="button" aria-label="Upload media">
+  <div class="upload-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+  </div>
+  <p><strong>Ketuk untuk upload</strong> atau seret file ke sini</p>
+  <p style="margin-top:4px;font-size:.78rem">Foto &amp; Video didukung</p>
+  <input type="file" id="fileInput" accept="image/*,video/*" multiple>
+</div>
+<input type="file" id="fileInputCamera" accept="image/*,video/*" multiple capture style="display:none">
+
+<!-- PREVIEW STRIP -->
+<div class="preview-strip" id="previewStrip">
+  <div class="preview-title">Preview — siap disimpan</div>
+  <div class="preview-list" id="previewList"></div>
+  <button class="save-btn" id="saveBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    Simpan ke Galeri
+  </button>
+</div>
+
+<!-- GALLERY -->
+<div class="gallery-header">
+  <h2>Koleksi</h2>
+  <button class="delete-all-btn" id="deleteAllBtn">Hapus Semua</button>
+</div>
+
+<div class="grid" id="grid">
+  <div class="empty visible" id="emptyState">
+    <div class="empty-icon">📷</div>
+    <h3>Galeri masih kosong</h3>
+    <p>Upload foto atau video pertamamu!</p>
+  </div>
+</div>
+
+<!-- VIEWER -->
+<div class="viewer" id="viewer">
+  <div class="viewer-topbar">
+    <button class="viewer-close" id="viewerClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <span class="viewer-title" id="viewerTitle"></span>
+  </div>
+  <div class="viewer-content" id="viewerContent"></div>
+  <div class="viewer-nav">
+    <button class="nav-btn" id="viewerPrev">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span class="viewer-counter" id="viewerCounter"></span>
+    <button class="nav-btn" id="viewerNext">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- MODAL CONFIRM -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="modalTitle">Hapus media?</h3>
+    <p id="modalMsg">Tindakan ini tidak dapat dibatalkan.</p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" id="modalCancel">Batal</button>
+      <button class="modal-btn danger" id="modalConfirm">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ═══════════════════════════════════
+   DATABASE — IndexedDB
+═══════════════════════════════════ */
+const DB_NAME  = 'Galeriku';
+const DB_VER   = 1;
+const STORE    = 'media';
+let db;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const store = d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        store.createIndex('type', 'type', { unique: false });
+        store.createIndex('name', 'name', { unique: false });
+      }
+    };
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+function dbAdd(record) {
+  return new Promise((res, rej) => {
+    const tx  = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).add(record);
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((res, rej) => {
+    const tx  = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((res, rej) => {
+    const tx  = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).delete(id);
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+function dbClear() {
+  return new Promise((res, rej) => {
+    const tx  = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).clear();
+    req.onsuccess = () => res();
+    req.onerror   = e => rej(e.target.error);
+  });
+}
+
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+let allMedia   = [];  // [{id, name, type, blob, ts}]
+let pendingFiles = [];// files selected but not yet saved
+let filterMode = 'all';
+let searchQ    = '';
+let viewerIdx  = -1;
+let viewerList = [];
+let isLight    = false;
+let modalResolve = null;
+
+/* ═══════════════════════════════════
+   UTILS
+═══════════════════════════════════ */
+function readFileAsBlob(file) {
+  return new Promise(res => {
+    const reader = new FileReader();
+    reader.onload = e => res(e.target.result); // base64 dataURL
+    reader.readAsDataURL(file);
+  });
+}
+
+function getType(file) {
+  return file.type.startsWith('video/') ? 'video' : 'photo';
+}
+
+function toast(msg, icon = '✅') {
+  const wrap = document.getElementById('toastWrap');
+  const el   = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+function setProgress(pct) {
+  const bar = document.getElementById('progressBar');
+  bar.style.width = pct + '%';
+  if (pct >= 100) setTimeout(() => bar.style.width = '0', 400);
+}
+
+function showConfirm(title, msg) {
+  return new Promise(res => {
+    modalResolve = res;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMsg').textContent   = msg;
+    document.getElementById('modalBackdrop').classList.add('open');
+  });
+}
+
+document.getElementById('modalCancel').onclick  = () => { document.getElementById('modalBackdrop').classList.remove('open'); if (modalResolve) modalResolve(false); };
+document.getElementById('modalConfirm').onclick = () => { document.getElementById('modalBackdrop').classList.remove('open'); if (modalResolve) modalResolve(true); };
+document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target === e.currentTarget) { e.currentTarget.classList.remove('open'); if (modalResolve) modalResolve(false); } });
+
+/* ═══════════════════════════════════
+   THEME
+═══════════════════════════════════ */
+function applyTheme() {
+  document.body.classList.toggle('light', isLight);
+  const icon = document.getElementById('themeIcon');
+  icon.innerHTML = isLight
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  localStorage.setItem('galeriku_theme', isLight ? 'light' : 'dark');
+}
+
+document.getElementById('themeToggle').onclick = () => { isLight = !isLight; applyTheme(); };
+
+/* ═══════════════════════════════════
+   RENDER
+═══════════════════════════════════ */
+function filteredMedia() {
+  return allMedia
+    .filter(m => filterMode === 'all' || m.type === filterMode)
+    .filter(m => !searchQ || m.name.toLowerCase().includes(searchQ.toLowerCase()));
+}
+
+function updateStats() {
+  const photos = allMedia.filter(m => m.type === 'photo').length;
+  const videos = allMedia.filter(m => m.type === 'video').length;
+  document.getElementById('statAll').textContent   = allMedia.length;
+  document.getElementById('statPhoto').textContent = photos;
+  document.getElementById('statVideo').textContent = videos;
+
+  const btn = document.getElementById('deleteAllBtn');
+  allMedia.length > 0 ? btn.classList.add('visible') : btn.classList.remove('visible');
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('emptyState');
+  const list  = filteredMedia();
+
+  // remove existing cards
+  grid.querySelectorAll('.media-card').forEach(c => c.remove());
+
+  if (list.length === 0) {
+    empty.classList.add('visible');
+  } else {
+    empty.classList.remove('visible');
+    list.forEach((m, i) => {
+      const card = document.createElement('div');
+      card.className = 'media-card';
+      card.dataset.id = m.id;
+
+      if (m.type === 'photo') {
+        card.innerHTML = `
+          <img src="${m.blob}" loading="lazy" alt="${m.name}">
+          <div class="overlay">
+            <span class="media-name">${m.name}</span>
+            <button class="del-btn" data-id="${m.id}" aria-label="Hapus">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+          </div>`;
+      } else {
+        card.innerHTML = `
+          <video src="${m.blob}" muted preload="metadata" playsinline></video>
+          <div class="video-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Video</span>
+          </div>
+          <div class="overlay">
+            <span class="media-name">${m.name}</span>
+            <button class="del-btn" data-id="${m.id}" aria-label="Hapus">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>
+          </div>`;
+      }
+
+      // open viewer
+      card.addEventListener('click', e => {
+        if (e.target.closest('.del-btn')) return;
+        viewerList = list;
+        openViewer(i);
+      });
+
+      // delete
+      card.querySelector('.del-btn').addEventListener('click', async e => {
+        e.stopPropagation();
+        const id = parseInt(e.currentTarget.dataset.id);
+        const ok = await showConfirm('Hapus media?', 'File akan dihapus permanen dari perangkat ini.');
+        if (!ok) return;
+        await dbDelete(id);
+        allMedia = allMedia.filter(m => m.id !== id);
+        renderGrid();
+        updateStats();
+        toast('Media dihapus', '🗑️');
+      });
+
+      grid.appendChild(card);
+    });
+  }
+}
+
+/* ═══════════════════════════════════
+   VIEWER
+═══════════════════════════════════ */
+function openViewer(idx) {
+  viewerIdx = idx;
+  const viewer = document.getElementById('viewer');
+  viewer.classList.add('open');
+  renderViewerMedia();
+
+  // prevent scroll
+  document.body.style.overflow = 'hidden';
+}
+
+function closeViewer() {
+  document.getElementById('viewer').classList.remove('open');
+  document.getElementById('viewerContent').innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+function renderViewerMedia() {
+  const m = viewerList[viewerIdx];
+  if (!m) return;
+  const content = document.getElementById('viewerContent');
+  content.innerHTML = '';
+
+  document.getElementById('viewerTitle').textContent = m.name;
+  document.getElementById('viewerCounter').textContent = `${viewerIdx + 1} / ${viewerList.length}`;
+  document.getElementById('viewerPrev').disabled = viewerIdx === 0;
+  document.getElementById('viewerNext').disabled = viewerIdx === viewerList.length - 1;
+
+  if (m.type === 'photo') {
+    const img = document.createElement('img');
+    img.src = m.blob;
+    img.alt = m.name;
+    content.appendChild(img);
+  } else {
+    const vid = document.createElement('video');
+    vid.src    = m.blob;
+    vid.controls = true;
+    vid.autoplay = true;
+    vid.playsInline = true;
+    content.appendChild(vid);
+  }
+}
+
+document.getElementById('viewerClose').onclick  = closeViewer;
+document.getElementById('viewerPrev').onclick   = () => { if (viewerIdx > 0) { viewerIdx--; renderViewerMedia(); } };
+document.getElementById('viewerNext').onclick   = () => { if (viewerIdx < viewerList.length - 1) { viewerIdx++; renderViewerMedia(); } };
+
+// swipe on viewer
+let touchStartX = 0;
+document.getElementById('viewerContent').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+document.getElementById('viewerContent').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) < 50) return;
+  if (dx < 0 && viewerIdx < viewerList.length - 1) { viewerIdx++; renderViewerMedia(); }
+  if (dx > 0 && viewerIdx > 0) { viewerIdx--; renderViewerMedia(); }
+}, { passive: true });
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('viewer').classList.contains('open')) return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowLeft'  && viewerIdx > 0) { viewerIdx--; renderViewerMedia(); }
+  if (e.key === 'ArrowRight' && viewerIdx < viewerList.length - 1) { viewerIdx++; renderViewerMedia(); }
+});
+
+/* ═══════════════════════════════════
+   FILE SELECTION → PREVIEW
+═══════════════════════════════════ */
+document.getElementById('uploadZone').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('uploadZone').addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('drag-over'); });
+document.getElementById('uploadZone').addEventListener('dragleave', e => e.currentTarget.classList.remove('drag-over'));
+document.getElementById('uploadZone').addEventListener('drop', e => {
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  handleFiles(Array.from(e.dataTransfer.files));
+});
+document.getElementById('fileInput').addEventListener('change', e => handleFiles(Array.from(e.target.files)));
+
+function handleFiles(files) {
+  const valid = files.filter(f => f.type.startsWith('image/') || f.type.startsWith('video/'));
+  if (!valid.length) { toast('Format tidak didukung', '⚠️'); return; }
+  pendingFiles.push(...valid);
+  renderPreview();
+}
+
+function renderPreview() {
+  const strip = document.getElementById('previewStrip');
+  const list  = document.getElementById('previewList');
+  if (!pendingFiles.length) { strip.classList.remove('visible'); return; }
+  strip.classList.add('visible');
+  list.innerHTML = '';
+  pendingFiles.forEach((file, i) => {
+    const item = document.createElement('div');
+    item.className = 'preview-item';
+    const type = getType(file);
+    const url  = URL.createObjectURL(file);
+
+    if (type === 'photo') {
+      item.innerHTML = `<img src="${url}" alt="${file.name}"><span class="type-badge">IMG</span>`;
+    } else {
+      item.innerHTML = `<video src="${url}" muted preload="metadata"></video><span class="type-badge">VID</span>`;
+    }
+    const rmBtn = document.createElement('button');
+    rmBtn.className = 'remove-preview';
+    rmBtn.innerHTML = '✕';
+    rmBtn.onclick = () => { pendingFiles.splice(i, 1); renderPreview(); };
+    item.appendChild(rmBtn);
+    list.appendChild(item);
+  });
+}
+
+/* ═══════════════════════════════════
+   SAVE TO DB
+═══════════════════════════════════ */
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  if (!pendingFiles.length) return;
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Menyimpan…`;
+
+  let saved = 0;
+  for (const file of pendingFiles) {
+    setProgress(Math.round((saved / pendingFiles.length) * 100));
+    const dataURL = await readFileAsBlob(file);
+    const record  = {
+      name: file.name,
+      type: getType(file),
+      blob: dataURL,
+      ts:   Date.now()
+    };
+    const id = await dbAdd(record);
+    allMedia.push({ ...record, id });
+    saved++;
+  }
+  setProgress(100);
+
+  pendingFiles = [];
+  document.getElementById('fileInput').value = '';
+  renderPreview();
+  renderGrid();
+  updateStats();
+  toast(`${saved} file disimpan ke galeri`, '💾');
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan ke Galeri`;
+});
+
+/* ═══════════════════════════════════
+   DELETE ALL
+═══════════════════════════════════ */
+document.getElementById('deleteAllBtn').addEventListener('click', async () => {
+  const ok = await showConfirm('Hapus semua media?', `${allMedia.length} file akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`);
+  if (!ok) return;
+  await dbClear();
+  allMedia = [];
+  renderGrid();
+  updateStats();
+  toast('Semua media dihapus', '🗑️');
+});
+
+/* ═══════════════════════════════════
+   SEARCH + FILTER
+═══════════════════════════════════ */
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQ = e.target.value;
+  renderGrid();
+});
+
+document.querySelectorAll('.filter-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filterMode = btn.dataset.filter;
+    renderGrid();
+  });
+});
+
+/* ═══════════════════════════════════
+   SPIN ANIMATION
+═══════════════════════════════════ */
+const style = document.createElement('style');
+style.textContent = '@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }';
+document.head.appendChild(style);
+
+/* ═══════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+async function init() {
+  // theme
+  const saved = localStorage.getItem('galeriku_theme');
+  isLight = saved === 'light';
+  applyTheme();
+
+  // db
+  db = await openDB();
+  allMedia = await dbGetAll();
+  renderGrid();
+  updateStats();
+}
+
+init().catch(err => {
+  console.error('Init error:', err);
+  toast('Gagal membuka database', '❌');
+});
+</script>
+</body>
+</html>
